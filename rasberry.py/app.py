@@ -1,10 +1,12 @@
-from flask import Flask,render_template
+from flask import Flask,render_template,request,session
 from gpiozero import LED
 import random 
 
-led = LED(27)
 app = Flask(__name__)
+app.secret_key = "Goon"
 
+
+led = LED(24)
 visitas = 0
 
 @app.route('/')
@@ -16,6 +18,7 @@ def index():
     curiosidade = random.choice(curiosidade_selecionada)
 
     return render_template("index.html",
+                           user=session.get("login"),
                            led_status=led.is_lit,
                            curiosidade=curiosidade )
 
@@ -34,4 +37,28 @@ def led_page(status):
         return" ERROR", 404
 
 
-app.run(host="0.0.0.0", port=8080, debug=True, use_reloder=False)
+@app.route("/login", methods = ["GET", "POST"])
+def login():
+    if request.method == "POST":
+       login = request.form["name"]
+       password = request.form["password"]
+
+       connection=sqlite3.connect("db.sqlite")
+       cursor = connection.cursor()
+
+       command = " SELECT * FROM User WHERE login = ? AND password = ?"
+       data = (login, password)
+
+       cursor.execute(command, data)
+       user = cursor.fetchone()
+
+       connection.close()
+
+       if user:
+           session["login"]
+           return redirect("/")
+       return "Invalid Login!" 
+
+    return render_template("login.html")
+
+app.run(host="0.0.0.0", port=8080, debug=True, use_reloader=False)

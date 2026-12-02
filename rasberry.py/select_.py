@@ -8,15 +8,11 @@ command= "SELECT * FROM User WHERE login = ? AND password = ?"
 data=("admin","123")
 
 
-cursor.execute(command,data)
+cursor.execute(command, data)
+user = cursor.fetchone()
 
-users = cursor.fetchall()
+conn.close()
 
-for user in users:
-    print(user)
-
-connection.commit()
-
-connection.close()
-
-print("Goon!")
+if user:
+    return redirect("/")
+return "Invalid login"
